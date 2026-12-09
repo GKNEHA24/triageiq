@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Java / Maven
+target/
+*.class
+# Node
+node_modules/
+# Environment and secrets
+.env
+*.pem
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

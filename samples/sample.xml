@@ -1,0 +1,9 @@
+<testsuite name="demo" tests="3">
+  <testcase classname="auth.LoginTest" name="test_login">
+    <failure message="Timeout after 30s">stack trace</failure>
+  </testcase>
+  <testcase classname="auth.LoginTest" name="test_logout"/>
+  <testcase classname="upload.UploadTest" name="test_upload">
+    <error message="File not found">trace</error>
+  </testcase>
+</testsuite>

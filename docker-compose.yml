@@ -22,6 +22,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/triageiq
       SPRING_DATASOURCE_USERNAME: triageiq
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

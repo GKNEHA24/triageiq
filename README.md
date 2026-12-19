@@ -7,17 +7,30 @@ See `docs/` for the problem statement, user stories, requirements and MVP scope.
 ## Planned tech stack
 Spring Boot, FastAPI, PostgreSQL, React, Docker, Kubernetes.
 
-## Run locally (v0.1)
+## Run locally
 
 Requirements: Docker.
 
 ```bash
-cp .env.example .env        # then set DB_PASSWORD in .env
+cp .env.example .env     # then edit .env: set DB_PASSWORD and AUTH_PASSWORD,
+                         # and a JWT_SECRET (e.g. the output of: openssl rand -hex 32)
 docker compose up -d --build
-curl -F "project=demo" -F "file=@samples/sample.xml" http://localhost:8080/api/v1/reports/upload
-curl http://localhost:8080/api/v1/failures
+```
+
+The API takes about 40 seconds to start. Log in as `admin` with your `AUTH_PASSWORD`
+to get a token, then call the protected endpoints:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"YOUR_AUTH_PASSWORD"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
+
+curl -H "Authorization: Bearer $TOKEN" -F "project=demo" -F "file=@samples/sample.xml" \
+  http://localhost:8080/api/v1/reports/upload
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/failures
+
 docker compose down
 ```
 
-The API takes about 40 seconds to start on a small laptop. Check it with
-`curl http://localhost:8080/actuator/health`.
+Authentication is a single admin account for now. A users table is planned.

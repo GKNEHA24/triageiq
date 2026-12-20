@@ -17,8 +17,10 @@ cp .env.example .env     # then edit .env: set DB_PASSWORD and AUTH_PASSWORD,
 docker compose up -d --build
 ```
 
-The API takes about 40 seconds to start. Log in as `admin` with your `AUTH_PASSWORD`
-to get a token, then call the protected endpoints:
+The API takes about 40 seconds to start. Then open http://localhost:3000 and log in
+as `admin` with your `AUTH_PASSWORD`. The dashboard lists the stored test failures.
+
+To upload a JUnit XML report through the API:
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
@@ -28,7 +30,6 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
 
 curl -H "Authorization: Bearer $TOKEN" -F "project=demo" -F "file=@samples/sample.xml" \
   http://localhost:8080/api/v1/reports/upload
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/failures
 
 docker compose down
 ```

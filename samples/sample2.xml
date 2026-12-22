@@ -1,0 +1,6 @@
+<testsuite name="demo2" tests="2">
+  <testcase classname="api.HealthTest" name="test_health">
+    <failure message="Timeout after 45s">trace</failure>
+  </testcase>
+  <testcase classname="api.HealthTest" name="test_ok"/>
+</testsuite>

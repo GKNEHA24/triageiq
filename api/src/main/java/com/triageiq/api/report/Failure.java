@@ -28,6 +28,9 @@ public class Failure {
     @Column(name = "error_message")
     private String errorMessage;
 
+    @Column(name = "fingerprint", length = 16)
+    private String fingerprint;
+
     protected Failure() {
     }
 
@@ -35,21 +38,12 @@ public class Failure {
         this.report = report;
         this.testName = testName;
         this.errorMessage = errorMessage;
+        this.fingerprint = ErrorFingerprint.of(errorMessage);
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Report getReport() {
-        return report;
-    }
-
-    public String getTestName() {
-        return testName;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
+    public Long getId() { return id; }
+    public Report getReport() { return report; }
+    public String getTestName() { return testName; }
+    public String getErrorMessage() { return errorMessage; }
+    public String getFingerprint() { return fingerprint; }
 }

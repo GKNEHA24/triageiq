@@ -4,8 +4,34 @@ AI-powered CI/CD failure and incident triage platform. Work in progress.
 
 See `docs/` for the problem statement, user stories, requirements and MVP scope.
 
-## Planned tech stack
-Spring Boot, FastAPI, PostgreSQL, React, Docker, Kubernetes.
+## Features
+
+- Upload JUnit XML test reports through the API; failed tests are extracted and stored in PostgreSQL
+- JWT login (single admin account for now)
+- Failures with the same cause are grouped using an error fingerprint that ignores numbers, ids and hex values
+- React + TypeScript dashboard with a groups table and a failures table
+- Database schema managed with Flyway migrations
+- Docker Compose runs the database, API and web app; GitHub Actions runs unit tests on every pull request
+
+## API
+
+| Method | Path | What it does |
+|--------|------|--------------|
+| POST | /api/v1/auth/login | Log in and get a token |
+| POST | /api/v1/reports/upload | Upload a JUnit XML report (multipart: project, file) |
+| GET | /api/v1/reports | List reports |
+| GET | /api/v1/failures | List failures (optional ?project=) |
+| GET | /api/v1/failures/{id} | Show one failure |
+| GET | /api/v1/failure-groups | List failure groups with counts (optional ?project=) |
+| GET | /api/v1/health | Health check (no login needed) |
+
+All endpoints except login and health need the header Authorization: Bearer TOKEN.
+
+## Tech stack
+
+**Built:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, PostgreSQL, Flyway, React, TypeScript, Docker Compose, GitHub Actions
+
+**Planned:** FastAPI service for AI features, Kubernetes
 
 ## Run locally
 

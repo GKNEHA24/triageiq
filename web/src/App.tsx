@@ -9,17 +9,38 @@ type Failure = {
   errorMessage: string | null
 }
 
+type FailureGroup = {
+  fingerprint: string
+  count: number
+  sampleMessage: string | null
+  distinctTests: number
+}
+
+async function getJson<T>(url: string, token: string): Promise<T | null> {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (res.status === 401) return null
+  if (!res.ok) throw new Error('Request failed')
+  return res.json()
+}
+
 function App() {
   const [token, setToken] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [groups, setGroups] = useState<FailureGroup[]>([])
   const [failures, setFailures] = useState<Failure[]>([])
 
-  async function loadFailures(accessToken: string) {
-    const res = await fetch('/api/v1/failures', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    if (!res.ok) throw new Error('Could not load failures')
-    setFailures(await res.json())
+  async function loadData(accessToken: string) {
+    const [g, f] = await Promise.all([
+      getJson<FailureGroup[]>('/api/v1/failure-groups', accessToken),
+      getJson<Failure[]>('/api/v1/failures', accessToken),
+    ])
+    if (g === null || f === null) {
+      setToken(null)
+      setError('Session expired. Please log in again.')
+      return
+    }
+    setGroups(g)
+    setFailures(f)
   }
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
@@ -41,63 +62,115 @@ function App() {
       }
       const data = await res.json()
       setToken(data.accessToken)
-      await loadFailures(data.accessToken)
+      await loadData(data.accessToken)
     } catch {
       setError('Something went wrong. Is the API running?')
     }
   }
 
+  async function handleRefresh() {
+    if (!token) return
+    try {
+      await loadData(token)
+    } catch {
+      setError('Could not refresh. Is the API running?')
+    }
+  }
+
   function handleLogout() {
     setToken(null)
+    setGroups([])
     setFailures([])
   }
 
   if (!token) {
     return (
-      <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 360 }}>
-        <h1>TriageIQ</h1>
-        <form onSubmit={handleLogin}>
-          <p>
-            <input name="username" placeholder="Username" defaultValue="admin" />
-          </p>
-          <p>
-            <input name="password" type="password" placeholder="Password" />
-          </p>
-          <button type="submit">Log in</button>
+      <main className="login">
+        <form className="card login-card" onSubmit={handleLogin}>
+          <h1>TriageIQ</h1>
+          <p className="muted">Log in to see your test failures.</p>
+          <label>
+            Username
+            <input name="username" defaultValue="admin" autoComplete="username" />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" autoComplete="current-password" />
+          </label>
+          <button className="btn primary" type="submit">Log in</button>
+          {error && <p className="error">{error}</p>}
         </form>
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
       </main>
     )
   }
 
   return (
-    <main style={{ padding: 24, fontFamily: 'sans-serif' }}>
-      <h1>TriageIQ</h1>
-      <button onClick={handleLogout}>Log out</button>
-      <h2>Failures</h2>
-      {failures.length === 0 ? (
-        <p>No failures yet.</p>
-      ) : (
-        <table cellPadding={8} style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th align="left">Project</th>
-              <th align="left">Test</th>
-              <th align="left">Error</th>
-            </tr>
-          </thead>
-          <tbody>
-            {failures.map((f) => (
-              <tr key={f.id} style={{ borderTop: '1px solid #ddd' }}>
-                <td>{f.project}</td>
-                <td>{f.testName}</td>
-                <td>{f.errorMessage}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
+    <div>
+      <header className="topbar">
+        <h1>TriageIQ</h1>
+        <div className="actions">
+          <button className="btn" onClick={handleRefresh}>Refresh</button>
+          <button className="btn" onClick={handleLogout}>Log out</button>
+        </div>
+      </header>
+      {error && <p className="error">{error}</p>}
+
+      <section className="card">
+        <h2>Groups <span className="muted">failures with the same cause</span></h2>
+        {groups.length === 0 ? (
+          <p className="muted">No groups yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Cause</th>
+                  <th className="num">Failures</th>
+                  <th className="num">Tests affected</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <tr key={g.fingerprint}>
+                    <td>{g.sampleMessage ?? '(no message)'}</td>
+                    <td className="num"><span className="badge">{g.count}</span></td>
+                    <td className="num">{g.distinctTests}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Failures</h2>
+        {failures.length === 0 ? (
+          <p className="muted">No failures yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Test</th>
+                  <th>Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {failures.map((f) => (
+                  <tr key={f.id}>
+                    <td>{f.project}</td>
+                    <td className="mono">{f.testName}</td>
+                    <td>{f.errorMessage}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
   )
 }
 

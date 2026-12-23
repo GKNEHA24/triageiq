@@ -20,4 +20,4 @@ jobs:
           cache: maven
       - name: Run unit tests
         working-directory: api
-        run: mvn -B test -Dtest=JUnitXmlParserTest,ErrorFingerprintTest,FailureTest
+        run: mvn -B test

@@ -26,7 +26,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.jayway.jsonpath.JsonPath;
 import com.triageiq.api.report.Failure;
 import com.triageiq.api.report.FailureRepository;
+import com.triageiq.api.report.JUnitXmlParser;
 import com.triageiq.api.report.ReportRepository;
+import com.triageiq.api.report.TestResultRepository;
 
 @Testcontainers
 @SpringBootTest(properties = {
@@ -67,8 +69,12 @@ class ApiIntegrationTest {
     @Autowired
     ReportRepository reportRepository;
 
+    @Autowired
+    TestResultRepository testResultRepository;
+
     @BeforeEach
     void cleanDatabase() {
+        testResultRepository.deleteAll();
         failureRepository.deleteAll();
         reportRepository.deleteAll();
     }
@@ -175,5 +181,16 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/v1/failure-groups").param("project", "alpha")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void uploadStoresEveryTestResultIncludingPassedOnes() throws Exception {
+        upload(loginAndGetToken(), "demo", "report.xml", SAMPLE);
+
+        var results = testResultRepository.findAll();
+        assertThat(results).hasSize(4);
+        assertThat(results).filteredOn(r -> r.getStatus() == JUnitXmlParser.Status.PASSED).hasSize(1);
+        assertThat(results).filteredOn(r -> r.getStatus() == JUnitXmlParser.Status.FAILED).hasSize(3);
+        assertThat(failureRepository.count()).isEqualTo(3);
     }
 }

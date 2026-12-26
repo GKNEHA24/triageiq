@@ -193,4 +193,47 @@ class ApiIntegrationTest {
         assertThat(results).filteredOn(r -> r.getStatus() == JUnitXmlParser.Status.FAILED).hasSize(3);
         assertThat(failureRepository.count()).isEqualTo(3);
     }
+
+    private static String runXml(boolean aFails) {
+        String a = aFails
+                ? "<testcase classname=\"s.S\" name=\"a\"><failure message=\"flaky boom\">t</failure></testcase>"
+                : "<testcase classname=\"s.S\" name=\"a\"/>";
+        return "<testsuite name=\"s\">" + a
+                + "<testcase classname=\"s.S\" name=\"b\"/>"
+                + "<testcase classname=\"s.S\" name=\"c\"><failure message=\"always\">t</failure></testcase>"
+                + "</testsuite>";
+    }
+
+    @Test
+    void flakyTestsAreFlaggedButConsistentFailuresAreNot() throws Exception {
+        String token = loginAndGetToken();
+        upload(token, "demo", "r1.xml", runXml(true));
+        upload(token, "demo", "r2.xml", runXml(false));
+        upload(token, "demo", "r3.xml", runXml(true));
+
+        mockMvc.perform(get("/api/v1/flaky-tests").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].testName").value("s.S.a"))
+                .andExpect(jsonPath("$[0].runs").value(3))
+                .andExpect(jsonPath("$[0].passes").value(1))
+                .andExpect(jsonPath("$[0].failures").value(2))
+                .andExpect(jsonPath("$[0].failureRate").value(0.67));
+    }
+
+    @Test
+    void flakyTestsRespectTheProjectFilterAndNeedAToken() throws Exception {
+        String token = loginAndGetToken();
+        upload(token, "demo", "r1.xml", runXml(true));
+        upload(token, "demo", "r2.xml", runXml(false));
+        upload(token, "other", "r3.xml", runXml(true));
+
+        mockMvc.perform(get("/api/v1/flaky-tests").param("project", "demo")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/api/v1/flaky-tests").param("project", "other")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/v1/flaky-tests")).andExpect(status().isUnauthorized());
+    }
 }

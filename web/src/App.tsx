@@ -16,6 +16,14 @@ type FailureGroup = {
   distinctTests: number
 }
 
+type FlakyTest = {
+  testName: string
+  runs: number
+  passes: number
+  failures: number
+  failureRate: number
+}
+
 async function getJson<T>(url: string, token: string): Promise<T | null> {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (res.status === 401) return null
@@ -27,19 +35,22 @@ function App() {
   const [token, setToken] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [groups, setGroups] = useState<FailureGroup[]>([])
+  const [flaky, setFlaky] = useState<FlakyTest[]>([])
   const [failures, setFailures] = useState<Failure[]>([])
 
   async function loadData(accessToken: string) {
-    const [g, f] = await Promise.all([
+    const [g, fl, f] = await Promise.all([
       getJson<FailureGroup[]>('/api/v1/failure-groups', accessToken),
+      getJson<FlakyTest[]>('/api/v1/flaky-tests', accessToken),
       getJson<Failure[]>('/api/v1/failures', accessToken),
     ])
-    if (g === null || f === null) {
+    if (g === null || fl === null || f === null) {
       setToken(null)
       setError('Session expired. Please log in again.')
       return
     }
     setGroups(g)
+    setFlaky(fl)
     setFailures(f)
   }
 
@@ -80,6 +91,7 @@ function App() {
   function handleLogout() {
     setToken(null)
     setGroups([])
+    setFlaky([])
     setFailures([])
   }
 
@@ -135,6 +147,38 @@ function App() {
                     <td>{g.sampleMessage ?? '(no message)'}</td>
                     <td className="num"><span className="badge">{g.count}</span></td>
                     <td className="num">{g.distinctTests}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Flaky tests <span className="muted">passed in some runs and failed in others</span></h2>
+        {flaky.length === 0 ? (
+          <p className="muted">No flaky tests found.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Test</th>
+                  <th className="num">Runs</th>
+                  <th className="num">Failures</th>
+                  <th className="num">Failure rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {flaky.map((t) => (
+                  <tr key={t.testName}>
+                    <td className="mono">{t.testName}</td>
+                    <td className="num">{t.runs}</td>
+                    <td className="num">{t.failures}</td>
+                    <td className="num">
+                      <span className="badge">{Math.round(t.failureRate * 100)}%</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

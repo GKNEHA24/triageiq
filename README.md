@@ -11,7 +11,8 @@ See `docs/` for the problem statement, user stories, requirements and MVP scope.
 - Failures with the same cause are grouped using an error fingerprint that ignores numbers, ids and hex values
 - React + TypeScript dashboard with a groups table and a failures table
 - Database schema managed with Flyway migrations
-- Docker Compose runs the database, API and web app; GitHub Actions runs unit tests on every pull request
+- Every test result is stored, so tests that pass in some runs and fail in others are flagged as flaky, with their failure rate
+- Docker Compose runs the database, API and web app; GitHub Actions runs all tests on every pull request
 
 ## API
 
@@ -23,13 +24,22 @@ See `docs/` for the problem statement, user stories, requirements and MVP scope.
 | GET | /api/v1/failures | List failures (optional ?project=) |
 | GET | /api/v1/failures/{id} | Show one failure |
 | GET | /api/v1/failure-groups | List failure groups with counts (optional ?project=) |
+| GET | /api/v1/flaky-tests | List flaky tests with runs and failure rate (optional ?project=) |
 | GET | /api/v1/health | Health check (no login needed) |
 
 All endpoints except login and health need the header Authorization: Bearer TOKEN.
 
+## Testing
+
+```bash
+cd api && ./mvnw test
+```
+
+Docker must be running: the integration tests start a real PostgreSQL with Testcontainers and run the Flyway migrations.
+
 ## Tech stack
 
-**Built:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, PostgreSQL, Flyway, React, TypeScript, Docker Compose, GitHub Actions
+**Built:** Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, PostgreSQL, Flyway, React, TypeScript, JUnit 5, Testcontainers, Docker Compose, GitHub Actions
 
 **Planned:** FastAPI service for AI features, Kubernetes
 

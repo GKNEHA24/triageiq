@@ -1,0 +1,4 @@
+<testsuite name="checkout">
+  <testcase classname="checkout.CartTest" name="test_total"><failure message="Expected 42 but was 41">trace</failure></testcase>
+  <testcase classname="checkout.CartTest" name="test_empty"/>
+</testsuite>

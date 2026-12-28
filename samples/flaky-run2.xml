@@ -1,0 +1,4 @@
+<testsuite name="checkout">
+  <testcase classname="checkout.CartTest" name="test_total"/>
+  <testcase classname="checkout.CartTest" name="test_empty"/>
+</testsuite>
